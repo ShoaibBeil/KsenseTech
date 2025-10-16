@@ -1,43 +1,44 @@
-const { validatePatient } = require("../utils/dataValidation");
-const {
-  BLOOD_PRESSURE_RISK,
-  TEMPERATURE_RISK,
-  AGE_RISK,
-  THRESHOLDS,
-} = require("../utils/constants");
+import type {
+  Patient,
+  PatientValidationResult,
+  RiskScore,
+  AnalysisResults,
+} from '../types/index.js';
+import { validatePatient } from '../utils/dataValidation.js';
+import { BLOOD_PRESSURE_RISK, TEMPERATURE_RISK, AGE_RISK, THRESHOLDS } from '../utils/constants.js';
 
-function calculateBloodPressureRisk(bp) {
+export function calculateBloodPressureRisk(bp: PatientValidationResult['bloodPressure']): number {
   if (!bp.isValid) return BLOOD_PRESSURE_RISK.INVALID;
 
   const { systolic, diastolic } = bp;
 
   if (
-    systolic >= THRESHOLDS.BP.STAGE_2_MIN_SYSTOLIC ||
-    diastolic >= THRESHOLDS.BP.STAGE_2_MIN_DIASTOLIC
+    systolic! >= THRESHOLDS.BP.STAGE_2_MIN_SYSTOLIC ||
+    diastolic! >= THRESHOLDS.BP.STAGE_2_MIN_DIASTOLIC
   ) {
     return BLOOD_PRESSURE_RISK.STAGE_2;
   }
 
   if (
-    (systolic >= THRESHOLDS.BP.STAGE_1_MIN_SYSTOLIC &&
-      systolic < THRESHOLDS.BP.STAGE_1_MAX_SYSTOLIC) ||
-    (diastolic >= THRESHOLDS.BP.STAGE_1_MIN_DIASTOLIC &&
-      diastolic < THRESHOLDS.BP.STAGE_1_MAX_DIASTOLIC)
+    (systolic! >= THRESHOLDS.BP.STAGE_1_MIN_SYSTOLIC &&
+      systolic! < THRESHOLDS.BP.STAGE_1_MAX_SYSTOLIC) ||
+    (diastolic! >= THRESHOLDS.BP.STAGE_1_MIN_DIASTOLIC &&
+      diastolic! < THRESHOLDS.BP.STAGE_1_MAX_DIASTOLIC)
   ) {
     return BLOOD_PRESSURE_RISK.STAGE_1;
   }
 
   if (
-    systolic >= THRESHOLDS.BP.ELEVATED_MIN_SYSTOLIC &&
-    systolic < THRESHOLDS.BP.ELEVATED_MAX_SYSTOLIC &&
-    diastolic < THRESHOLDS.BP.NORMAL_MAX_DIASTOLIC
+    systolic! >= THRESHOLDS.BP.ELEVATED_MIN_SYSTOLIC &&
+    systolic! < THRESHOLDS.BP.ELEVATED_MAX_SYSTOLIC &&
+    diastolic! < THRESHOLDS.BP.NORMAL_MAX_DIASTOLIC
   ) {
     return BLOOD_PRESSURE_RISK.ELEVATED;
   }
 
   if (
-    systolic < THRESHOLDS.BP.NORMAL_MAX_SYSTOLIC &&
-    diastolic < THRESHOLDS.BP.NORMAL_MAX_DIASTOLIC
+    systolic! < THRESHOLDS.BP.NORMAL_MAX_SYSTOLIC &&
+    diastolic! < THRESHOLDS.BP.NORMAL_MAX_DIASTOLIC
   ) {
     return BLOOD_PRESSURE_RISK.NORMAL;
   }
@@ -45,39 +46,39 @@ function calculateBloodPressureRisk(bp) {
   return BLOOD_PRESSURE_RISK.INVALID;
 }
 
-function calculateTemperatureRisk(temp) {
+export function calculateTemperatureRisk(temp: PatientValidationResult['temperature']): number {
   if (!temp.isValid) return TEMPERATURE_RISK.INVALID;
 
   const { temperature } = temp;
 
-  if (temperature >= THRESHOLDS.TEMP.HIGH_FEVER_MIN) {
+  if (temperature! >= THRESHOLDS.TEMP.HIGH_FEVER_MIN) {
     return TEMPERATURE_RISK.HIGH_FEVER;
   }
 
-  if (temperature >= THRESHOLDS.TEMP.LOW_FEVER_MIN) {
+  if (temperature! >= THRESHOLDS.TEMP.LOW_FEVER_MIN) {
     return TEMPERATURE_RISK.LOW_FEVER;
   }
 
   return TEMPERATURE_RISK.NORMAL;
 }
 
-function calculateAgeRisk(ageData) {
+export function calculateAgeRisk(ageData: PatientValidationResult['age']): number {
   if (!ageData.isValid) return AGE_RISK.INVALID;
 
   const { age } = ageData;
 
-  if (age > THRESHOLDS.AGE.SENIOR) {
+  if (age! > THRESHOLDS.AGE.SENIOR) {
     return AGE_RISK.OVER_65;
   }
 
-  if (age >= THRESHOLDS.AGE.ADULT) {
+  if (age! >= THRESHOLDS.AGE.ADULT) {
     return AGE_RISK.BETWEEN_40_65;
   }
 
   return AGE_RISK.UNDER_40;
 }
 
-function calculateRiskScore(validationResult) {
+export function calculateRiskScore(validationResult: PatientValidationResult): RiskScore {
   const bpRisk = calculateBloodPressureRisk(validationResult.bloodPressure);
   const tempRisk = calculateTemperatureRisk(validationResult.temperature);
   const ageRisk = calculateAgeRisk(validationResult.age);
@@ -94,10 +95,10 @@ function calculateRiskScore(validationResult) {
   };
 }
 
-function analyzePatients(patients) {
-  const highRiskPatients = [];
-  const feverPatients = [];
-  const dataQualityIssues = [];
+export function analyzePatients(patients: Patient[]): AnalysisResults {
+  const highRiskPatients: string[] = [];
+  const feverPatients: string[] = [];
+  const dataQualityIssues: string[] = [];
 
   patients.forEach((patient) => {
     const validationResult = validatePatient(patient);
@@ -109,6 +110,7 @@ function analyzePatients(patients) {
 
     if (
       riskScore.temperatureValid &&
+      riskScore.temperature !== null &&
       riskScore.temperature >= THRESHOLDS.TEMP.LOW_FEVER_MIN
     ) {
       feverPatients.push(riskScore.patientId);
@@ -125,11 +127,3 @@ function analyzePatients(patients) {
     data_quality_issues: dataQualityIssues,
   };
 }
-
-module.exports = {
-  calculateBloodPressureRisk,
-  calculateTemperatureRisk,
-  calculateAgeRisk,
-  calculateRiskScore,
-  analyzePatients,
-};
